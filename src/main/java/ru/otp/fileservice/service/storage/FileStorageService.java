@@ -8,7 +8,6 @@ import ru.otp.fileservice.dto.StoredFileInfo;
 import ru.otp.fileservice.dto.UploadResponse;
 import ru.otp.fileservice.exception.FileNotFoundException;
 import ru.otp.fileservice.exception.UploadFailedException;
-import ru.otp.fileservice.service.facade.FileStorageFacade;
 
 import java.io.InputStream;
 import java.time.LocalDate;
@@ -31,7 +30,7 @@ public interface FileStorageService {
      * Сохраняет исходный файл в хранилище с датным префиксом и возвращает
      * полное имя объекта ({@code objectName}) и метаданные.
      * <p>
-     * Это «новый» метод, которым пользуется {@link FileStorageFacade}.
+     * Используется фасадом и контроллерами.
      *
      * @param file      файл из HTTP‑запроса
      * @param subfolder подпапка (например, {@code raw}, {@code processed}, {@code pdfs})

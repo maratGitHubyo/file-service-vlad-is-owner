@@ -8,8 +8,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import ru.otp.fileservice.exception.FileStorageException;
-import ru.otp.fileservice.service.storage.strategy.DatedPrefixKeyStrategy;
-import ru.otp.fileservice.service.storage.strategy.ObjectKeyStrategy;
 
 /**
  * Конфигурация интеграции с MinIO.
@@ -70,16 +68,6 @@ public class MinioConfig {
     @Bean
     public String minioBucket(@Value("${minio.bucket:pdf-files}") String bucket) {
         return bucket;
-    }
-
-    /**
-     * Стратегия формирования ключей объектов с датированным префиксом.
-     *
-     * @return реализация {@link ObjectKeyStrategy}, использующая формат {@code subfolder/yyyy-MM-dd/id}
-     */
-    @Bean
-    public ObjectKeyStrategy objectKeyStrategy() {
-        return new DatedPrefixKeyStrategy();
     }
 
     /**

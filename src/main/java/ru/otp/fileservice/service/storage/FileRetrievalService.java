@@ -9,7 +9,6 @@ import org.springframework.core.io.InputStreamResource;
 import org.springframework.lang.NonNull;
 import org.springframework.stereotype.Service;
 import ru.otp.fileservice.exception.FileNotFoundException;
-import ru.otp.fileservice.service.storage.strategy.ObjectKeyStrategy;
 
 import java.io.InputStream;
 import java.time.LocalDate;
@@ -44,23 +43,9 @@ public class FileRetrievalService {
     private final String bucket;
 
     /**
-     * Стратегия формирования ключей (датированные и legacy-пути).
-     */
-    private final ObjectKeyStrategy keyStrategy;
-
-    /**
      * Получить файл как поток по логическому идентификатору и подпапке.
      *
-     * <p>Алгоритм:</p>
-     * <ol>
-     *   <li>Строится новый ключ с датным префиксом через
-     *       {@link ObjectKeyStrategy#buildDated(String, String, LocalDate)} с датой {@link LocalDate#now()}.</li>
-     *   <li>Выполняется {@code statObject} для проверки существования объекта по новому пути.</li>
-     *   <li>Если объект найден — возвращается {@code InputStream} по новому пути.</li>
-     *   <li>Если чтение/проверка по новому пути завершилась ошибкой — строится legacy-ключ
-     *       через {@link ObjectKeyStrategy#buildLegacy(String, String)} и выполняется попытка чтения по нему.</li>
-     *   <li>Если объект не найден ни по новому, ни по старому пути — выбрасывается {@link FileNotFoundException}.</li>
-     * </ol>
+     * <p>Алгоритм: пробует новый путь (subfolder/date/fileId), при неудаче — legacy (subfolder/fileId).</p>
      *
      * @param fileId    логический идентификатор файла (например, UUID или внутренний ID)
      * @param subfolder логическая подпапка (префикс) внутри бакета
@@ -71,7 +56,7 @@ public class FileRetrievalService {
     public InputStream getFileAsStream(@NonNull String fileId,
                                        @NonNull String subfolder) {
         // Новый (датированный) путь: subfolder/yyyy-MM-dd/fileId
-        String newPath = keyStrategy.buildDated(subfolder, fileId, LocalDate.now());
+        String newPath = StoragePaths.objectName(subfolder, fileId, LocalDate.now());
         try {
             // Явная проверка существования по новому пути для логирования и диагностики миграции
             minioClient.statObject(
@@ -89,7 +74,7 @@ public class FileRetrievalService {
             );
         } catch (Exception e) {
             // Любая ошибка при работе с новым путём ведёт к попытке legacy-пути
-            String oldPath = keyStrategy.buildLegacy(subfolder, fileId);
+            String oldPath = StoragePaths.legacyObjectName(subfolder, fileId);
             log.debug("New path not found or inaccessible, trying old path: {}", oldPath);
             try {
                 return minioClient.getObject(

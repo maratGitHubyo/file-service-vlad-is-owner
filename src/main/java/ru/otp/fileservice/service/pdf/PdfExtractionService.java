@@ -13,8 +13,8 @@ import org.springframework.stereotype.Service;
 import ru.otp.fileservice.exception.FileNotFoundException;
 import ru.otp.fileservice.exception.InvalidPageRangeException;
 import ru.otp.fileservice.exception.PdfProcessingException;
-import ru.otp.fileservice.service.util.FileIdGenerator;
 import ru.otp.fileservice.service.storage.FileStorageService;
+import ru.otp.fileservice.service.storage.StoragePaths;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -58,11 +58,6 @@ public class PdfExtractionService {
     private final FileStorageService storage;
 
     /**
-     * Генератор безопасных идентификаторов для новых PDF‑файлов.
-     */
-    private final FileIdGenerator idGenerator;
-
-    /**
      * Извлекает диапазон страниц из исходного PDF и сохраняет его как новый PDF‑файл
      * в файловом хранилище.
      *
@@ -100,9 +95,7 @@ public class PdfExtractionService {
                 dst.addPage(page);
             }
 
-            String newId = idGenerator.generate(
-                    sourceId + "_pages_" + start + "-" + end
-            );
+            String newId = StoragePaths.generateId();
 
             try (ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
                 dst.save(baos);

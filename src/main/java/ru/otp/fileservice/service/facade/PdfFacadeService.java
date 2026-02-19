@@ -10,29 +10,22 @@ import ru.otp.fileservice.dto.PdfMetadata;
 import ru.otp.fileservice.dto.PdfPageRange;
 import ru.otp.fileservice.dto.PdfUploadResult;
 import ru.otp.fileservice.dto.UploadResponse;
-import ru.otp.fileservice.service.storage.FileUploadService;
 import ru.otp.fileservice.service.pdf.PdfAnalysisService;
 import ru.otp.fileservice.service.pdf.PdfExtractionService;
+import ru.otp.fileservice.service.storage.FileStorageService;
 
 import java.util.Objects;
 
 /**
  * Фасад оркестрации операций работы с PDF документами.
- * <p>
- * Использует:
- * <ul>
- *   <li>{@link FileUploadService} – сохранение PDF в MinIO;</li>
- *   <li>{@link PdfAnalysisService} – анализ метаданных (количество страниц и т.п.);</li>
- *   <li>{@link PdfExtractionService} – извлечение страниц в новый PDF или поток.</li>
- * </ul>
- * В качестве идентификатора PDF используется {@code id} (safeId/objectName), возвращаемый UploadResponse.
+ * Использует FileStorageService (MinIO/DFS), PdfAnalysisService, PdfExtractionService.
  */
 @Service
 @RequiredArgsConstructor
 @Slf4j
 public class PdfFacadeService {
 
-    private final FileUploadService fileUploadService;
+    private final FileStorageService storage;
     private final PdfAnalysisService analysisService;
     private final PdfExtractionService extractionService;
 
@@ -51,8 +44,7 @@ public class PdfFacadeService {
 
         log.info("Uploading PDF '{}' to subfolder '{}'", file.getOriginalFilename(), subfolder);
 
-        // Сохраняем файл через общий файловый сервис
-        UploadResponse upload = fileUploadService.storeFile(file, subfolder);
+        UploadResponse upload = storage.storeFile(file, subfolder);
 
         // Анализируем сохранённый PDF по его идентификатору (upload.id())
         PdfMetadata metadata = analysisService.analyze(upload.id());

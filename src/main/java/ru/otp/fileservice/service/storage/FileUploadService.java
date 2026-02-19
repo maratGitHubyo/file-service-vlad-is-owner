@@ -9,8 +9,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 import ru.otp.fileservice.dto.UploadResponse;
 import ru.otp.fileservice.exception.UploadFailedException;
-import ru.otp.fileservice.service.storage.strategy.ObjectKeyStrategy;
-import ru.otp.fileservice.service.util.FileIdGenerator;
 
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
@@ -19,19 +17,8 @@ import java.time.format.DateTimeFormatter;
 
 /**
  * Сервис загрузки файлов в MinIO бакет.
- *
- * <p><b>Формат ключа (objectName)</b></p>
- * <p>Все файлы сохраняются по схеме:</p>
- * <pre>{@code subfolder/yyyy-MM-dd/safeId}</pre>
- * где:
- * <ul>
- *   <li>{@code subfolder} — логическая подпапка (например, {@code raw}, {@code processed}, {@code pdfs});</li>
- *   <li>{@code yyyy-MM-dd} — текущая дата на момент сохранения в формате ISO;</li>
- *   <li>{@code safeId} — безопасный идентификатор файла, сгенерированный {@link FileIdGenerator}.</li>
- * </ul>
- *
- * <p>Данный сервис не занимается валидацией имён файлов и выбором подпапки — эти решения принимаются
- * на более высоком уровне (фасад, контроллер), здесь реализована только низкоуровневая запись в MinIO.</p>
+ * <p>
+ * Формат ключа: {@code subfolder/yyyy-MM-dd/id}
  */
 @Slf4j
 @Service
@@ -49,36 +36,7 @@ public class FileUploadService {
     private final String bucket;
 
     /**
-     * Стратегия формирования ключей (objectName) для объектов в бакете.
-     */
-    private final ObjectKeyStrategy keyStrategy;
-
-    /**
-     * Генератор безопасных идентификаторов файлов (safeId), используемых в ключах.
-     */
-    private final FileIdGenerator fileIdGenerator;
-
-    /**
-     * Новый API: сохраняет {@link MultipartFile} и возвращает {@link UploadResponse} с данными о загрузке.
-     *
-     * <p>Поведение:</p>
-     * <ul>
-     *   <li>При пустом файле ({@link MultipartFile#isEmpty()}) выбрасывается {@link IllegalStateException}
-     *       с сообщением {@code "File is empty"}.</li>
-     *   <li>Безопасный идентификатор {@code safeId} генерируется из исходного имени файла
-     *       с помощью {@link FileIdGenerator}.</li>
-     *   <li>Ключ {@code objectName} формируется через {@link ObjectKeyStrategy#buildDated(String, String, LocalDate)}
-     *       с использованием текущей даты {@link LocalDate#now()}.</li>
-     *   <li>Тип содержимого берётся из {@link MultipartFile#getContentType()},
-     *       при {@code null} используется {@code application/octet-stream}.</li>
-     *   <li>При любой ошибке записи в MinIO генерируется {@link UploadFailedException} с {@code safeId} и исходным cause.</li>
-     * </ul>
-     *
-     * @param file      файл из HTTP‑запроса
-     * @param subfolder логическая подпапка бакета (префикс для ключей)
-     * @return DTO с безопасным ID, исходным именем, размером и датой загрузки
-     * @throws IllegalStateException   если файл пустой
-     * @throws UploadFailedException   при ошибках записи в MinIO
+     * Сохраняет файл и возвращает данные о загрузке.
      */
     @NonNull
     public UploadResponse storeFile(@NonNull MultipartFile file,
@@ -88,8 +46,8 @@ public class FileUploadService {
         }
 
         String originalFilename = file.getOriginalFilename();
-        String safeId = fileIdGenerator.generate(originalFilename);
-        String objectName = keyStrategy.buildDated(subfolder, safeId, LocalDate.now());
+        String safeId = StoragePaths.generateId();
+        String objectName = StoragePaths.objectName(subfolder, safeId, LocalDate.now());
 
         log.info("Saving file: safeId={} -> objectName={}", safeId, objectName);
 
@@ -143,7 +101,7 @@ public class FileUploadService {
     public String saveOriginalFile(@NonNull MultipartFile file,
                                    @NonNull String subfolder,
                                    @NonNull String safeId) {
-        String objectName = keyStrategy.buildDated(subfolder, safeId, LocalDate.now());
+        String objectName = StoragePaths.objectName(subfolder, safeId, LocalDate.now());
         log.info("Saving file: id={} -> objectName={}", safeId, objectName);
 
         try (InputStream is = file.getInputStream()) {
@@ -184,7 +142,7 @@ public class FileUploadService {
     public void saveFileFromBytes(@NonNull byte[] fileBytes,
                                   @NonNull String subfolder,
                                   @NonNull String safeId) {
-        String objectName = keyStrategy.buildDated(subfolder, safeId, LocalDate.now());
+        String objectName = StoragePaths.objectName(subfolder, safeId, LocalDate.now());
         log.debug("Saving bytes to: {}", objectName);
 
         try {
