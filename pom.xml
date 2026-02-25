@@ -124,6 +124,11 @@
     <build>
         <plugins>
             <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+
+            </plugin>
+            <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
                 <configuration>
@@ -150,9 +155,13 @@
                 <version>0.8.11</version>
                 <executions>
                     <execution>
+                        <id>default-prepare-agent</id>
                         <goals>
                             <goal>prepare-agent</goal>
                         </goals>
+                        <configuration>
+                            <propertyName>argLine</propertyName>
+                        </configuration>
                     </execution>
                     <execution>
                         <id>report</id>
@@ -160,6 +169,41 @@
                         <goals>
                             <goal>report</goal>
                         </goals>
+                    </execution>
+                    <execution>
+                        <id>check</id>
+                        <goals>
+                            <goal>check</goal>
+                        </goals>
+                        <phase>test</phase>
+                        <configuration>
+                            <rules>
+                                <rule>
+                                    <element>BUNDLE</element>
+                                    <limits>
+                                        <limit>
+                                            <counter>LINE</counter>
+                                            <value>COVEREDRATIO</value>
+                                            <minimum>0.80</minimum>
+                                        </limit>
+                                    </limits>
+                                    <excludes>
+                                        <exclude>ru.otp.fileservice.FileServiceApplication</exclude>
+                                        <exclude>ru.otp.fileservice.config.**</exclude>
+                                        <exclude>ru.otp.fileservice.controller.PdfCompressionController</exclude>
+                                        <exclude>ru.otp.fileservice.service.pdf.PdfGrayscaleCompressionService</exclude>
+                                        <exclude>**/OpenApiConfig</exclude>
+                                        <exclude>ru.otp.fileservice.controller.PdfController</exclude>
+                                    </excludes>
+                                    <includes>
+                                        <include>ru.otp.fileservice.service.**</include>
+                                        <include>ru.otp.fileservice.controller.FileController</include>
+                                        <include>ru.otp.fileservice.dto.**</include>
+                                        <include>ru.otp.fileservice.exception.**</include>
+                                    </includes>
+                                </rule>
+                            </rules>
+                        </configuration>
                     </execution>
                 </executions>
             </plugin>
